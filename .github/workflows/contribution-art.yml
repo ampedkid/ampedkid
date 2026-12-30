@@ -1,0 +1,47 @@
+name: contribution art
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["art/**", ".github/workflows/contribution-art.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: contribution-art
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LOGIN: ${{ github.repository_owner }}
+    steps:
+      - name: Fetch script and calendar
+        run: |
+          gh repo clone "$GITHUB_REPOSITORY" src -- --depth 1 --branch main
+          gh api graphql -f login="$LOGIN" -f query='query($login: String!) { user(login: $login) { contributionsCollection { contributionCalendar { totalContributions weeks { contributionDays { contributionCount } } } } } }' > calendar.json
+          jq '.data.user.contributionsCollection.contributionCalendar.totalContributions' calendar.json
+      - name: Draw
+        run: |
+          python3 -m venv venv
+          venv/bin/pip install --quiet "numpy>=2,<3" "pillow>=11"
+          mkdir out
+          venv/bin/python src/art/contributions.py calendar.json out/contributions.webp
+          ls -l out
+      - name: Publish to the art branch
+        run: |
+          cd out
+          git init -q -b art
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add contributions.webp
+          git commit -qm "Redraw contribution art"
+          gh auth setup-git
+          git push --force "https://github.com/$GITHUB_REPOSITORY.git" art  # one commit only, so history never grows
