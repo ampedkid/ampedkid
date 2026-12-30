@@ -33,7 +33,7 @@ jobs:
           python3 -m venv venv
           venv/bin/pip install --quiet "numpy>=2,<3" "pillow>=11"
           mkdir out
-          venv/bin/python src/art/contributions.py calendar.json out/contributions.webp
+          venv/bin/python src/art/contributions.py calendar.json out/ridge.webp
           ls -l out
       - name: Publish to the art branch
         run: |
@@ -41,7 +41,7 @@ jobs:
           git init -q -b art
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add contributions.webp
+          git add ridge.webp
           git commit -qm "Redraw contribution art"
           gh auth setup-git
           git push --force "https://github.com/$GITHUB_REPOSITORY.git" art  # one commit only, so history never grows
