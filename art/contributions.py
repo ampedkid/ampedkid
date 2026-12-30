@@ -5,7 +5,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-W, H, SCALE, FRAMES = 800, 300, 2, 48
+W, H, SCALE, FRAMES = 800, 340, 2, 48
 TAU = 2 * np.pi
 HOT = [(0, "d3122f"), (.02, "ff3a1f"), (.05, "ff8a1c"), (.085, "ffc23a"), (.125, "ff6a5a"), (.17, "ff45b8"), (.25, "ff6be6"), (.33, "a04df5"), (.42, "2b7fe0")]
 COLD = [(0, "3a1fd6"), (.02, "3d5bff"), (.05, "1fb6ff"), (.085, "4ff5e0"), (.125, "5a9bff"), (.17, "8a5bff"), (.25, "e04df5"), (.33, "ff4f9a"), (.42, "ff7a3a")]
@@ -66,16 +66,19 @@ def frame(weeks, t):
         cy = max(.028, top - .050 - .012 * (rank % 3) + .007 * np.sin(TAU * t + rank * 1.9))
         r = .007 + .010 * np.log1p(count) / np.log1p(best[0][0])
         depth = -blend(-depth, np.hypot(X - at[i], Y - cy) - r, .016)
+    edge_y = .392 + .008 * np.sin(9 * X + TAU * t) + .007 * np.sin(19 * X + 1 - TAU * t) + .004 * np.sin(33 * X + TAU * t)
+    below = edge_y - Y  # a molten lower rim, so the bands are not sliced off flat
+    depth = np.minimum(depth, below)
     f = body + .020 * noise(x, y, 5, 20) * smooth(.03, .12, body)
     lines = f * 42 - 2 * t
     grad = np.hypot(*np.gradient(f * 42)) + 1e-6
-    wide = np.clip(.235 + .10 * noise(x, y, 8, 11), .12, .5) * 2 * smooth(.024, .060, body)
+    wide = np.clip(.235 + .10 * noise(x, y, 8, 11), .12, .5) * 2 * smooth(.024, .060, np.minimum(body, below * 1.6))
     ink = np.clip((np.abs(lines % 1 - .5) * 2 - 1 + wide) / (2 * grad) + .5, 0, 1) * smooth(.03, .07, wide)
     k, edge = max(1, int(.0030 * w)), smooth(.05, .3, wide)
     red = np.roll(ink, (k // 2, k), (0, 1)) * edge  # misprint fringes
     blue = np.roll(ink, (-k // 2, -k), (0, 1)) * edge * (1 - red)
     warm = smooth(.25, .80, x + .05 * noise(x, y, 22, 6))[..., None]  # last year is cold, today is hot
-    v = np.clip(f * 1.25, 0, 1)
+    v = np.clip(np.minimum(f, below * 2.6) * 1.25, 0, 1)
     col = palette(COLD, v) * (1 - warm) + palette(HOT, v) * warm
     col = over(over(over(col, (.96, .05, .12), red), (.25, .78, 1), blue), (.035, .02, .05), ink)
     solid = np.clip(depth * w / 1.6 + .5, 0, 1)
