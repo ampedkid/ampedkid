@@ -1,4 +1,4 @@
 <picture>
-<source media="(prefers-reduced-motion: reduce)" srcset="assets/flow-still.png">
-<img src="assets/flow.webp" width="100%" alt="Abstract art: a glowing orange ridge on black, with warped pink, violet and teal bands flowing beneath it">
+<source media="(prefers-reduced-motion: reduce)" srcset="assets/current-still.png">
+<img src="assets/current.webp" width="100%" alt="Abstract art: a cold blue current pours in from the top, a molten orange one rises from below, and glowing drops drift between them">
 </picture>
